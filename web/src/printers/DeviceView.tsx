@@ -27,7 +27,6 @@ import { pickSlotFilament, reportedUnits, setupOf } from './device-slots';
 import { NozzlesCard, SlotsCard } from './DeviceSlots';
 import { feedOf } from './feeds';
 import { RecordProblem } from '../profiles/RecordProblem';
-import { SpatulaChip } from './SpatulaChip';
 
 function Card({ title, action, className = '', children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return <section className={`device-card ${className}`}>{action ? <div className="device-card-head"><h2>{title}</h2>{action}</div> : <h2>{title}</h2>}{children}</section>;
@@ -165,7 +164,6 @@ function DevicePanel({ connection, model, cover, status, live }: { connection: P
   const [thumbnailFailed, failThumbnail] = useState(false);
   const [error, setError] = useState(''), [pending, setPending] = useState(false), [history, setHistory] = useState<History[]>([]), [historyError, setHistoryError] = useState(''), [historyLoaded, setHistoryLoaded] = useState(false);
   const transfers = useStore((s) => s.printerConnections.transfers), [allJobs, showAllJobs] = useState(false);
-  const spatula = useStore((s) => s.printerConnections.spatula);
   const historyVersion = transfers.filter((t) => t.printer === connection.printer).map((t) => `${t.id}:${t.state}:${t.outcome}`).join(',');
   useEffect(() => {
     const abort = new AbortController();
@@ -238,10 +236,7 @@ function DevicePanel({ connection, model, cover, status, live }: { connection: P
     {[0, 1, 2].map((i) => <li key={i}><strong><Skeleton width="40%" height={12}/></strong><time><Skeleton width={90} height={10}/></time><span><Skeleton width={56} height={10}/></span></li>)}</ol></Card>;
   return <article className="device-panel" aria-label={connection.name}>
     {switcher}
-    <header className="device-head">
-      <div className="device-head-title"><h1>{connection.name}</h1><SpatulaChip spatula={spatula} printer={connection.printer}/></div>
-      <RecordProblem kind="machine" id={connection.printer} className="device-problem"/>
-    </header>
+    <RecordProblem kind="machine" id={connection.printer} className="device-problem"/>
     {error && <p role="alert" className="device-command-error">{error}</p>}
     <div className="device-layout">
       <div className="device-left"><DeviceCamera printer={connection.printer} cover={cover} light={light} lightLabel={lightLabel} cameraLabel={capabilities.cameraLabel} busy={offline} onLight={() => lightCtl.commit(light ? 0 : 1)} />

@@ -26,6 +26,8 @@ export interface PrinterStatus {
 export interface SpatulaStatus {
   configured: boolean; up: boolean; url?: string; printer?: string;
   enabled: boolean; dry_run: boolean; version?: string; build?: string; checked_at?: string;
+  state?: string; checked: boolean; positive: boolean; consecutive: number;
+  triggered?: string; detections: number; top_confidence: number;
 }
 export interface PrinterConnections {
   enabled: boolean | null;
