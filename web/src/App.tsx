@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react
 import { isPaint, paintKeyTool, setPaintTool, togglePaint, type PaintKind } from './plater/paint';
 import { toggleViewOption } from './plater/viewOptions';
 import { addInstance, arrangeAll, download, importFiles, newProject, openFileDialog, openProjectDialog, removeInstance, toolbarOperation, saveProject, toggleBoolean, toggleText } from './actions';
+import { openPendingImport } from './open-with';
 import { setCut, toggleCut } from './plater/cut';
 import { LoadingState } from './components/Notices';
 import { SidebarSkeleton } from './components/SidebarSkeleton';
@@ -139,6 +140,15 @@ export default function App() {
   const loading = useStore((s) => s.loading);
   const [platerLoaded, setPlaterLoaded] = useState(false);
   useEffect(() => { if (!loading && !platerLoaded) void Plater3D.preload().then(() => setPlaterLoaded(true), () => setPlaterLoaded(true)); }, [loading, platerLoaded]);
+  const importFromAddin = useRef(false);
+  useEffect(() => {
+    // Runs once, as soon as the app mounts. It must not wait for `loading`:
+    // that flag can stay up while the printer resolves, and the import handles
+    // its own readiness wait.
+    if (importFromAddin.current) return;
+    importFromAddin.current = true;
+    void openPendingImport();
+  }, []);
   const jobDone = useStore((s) => s.job.state === 'done');
   const empty = useStore((s) => !s.objects.length && !s.project && s.projectPlates.length < 2);
   const assemblyOn = useAssembly().on;
