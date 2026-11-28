@@ -93,6 +93,7 @@ func NewServer(c Config, jobs *JobManager, catalog *resolve.Catalog) http.Handle
 	s.inspectRoutes(mux)
 	mux.Handle(compatPrefix, s.compatHandler())
 	mux.HandleFunc("POST /api/imports/url", s.importFromURL)
+	mux.HandleFunc("POST /api/imports/upload", s.importUpload)
 	mux.HandleFunc("GET /api/healthz", func(w http.ResponseWriter, r *http.Request) {
 		q, n := jobs.Counts()
 		health := healthProbe.snapshot(c.Tool)
