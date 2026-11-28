@@ -178,7 +178,7 @@ export function TopBar() {
         ]}];
   return <header className="topbar compact-topbar">
     <div className="topbar-project-context"><MenuButton className="app-menu-button" label="Application menu" items={appItems}><img src="/logo.svg" width={20} height={20} alt="" draggable={false}/><Caret className="app-menu-caret"/></MenuButton>
-    <button type="button" className="menu-title projects-button" onClick={showProjects}>Projects</button>
+    <button type="button" className="menu-title projects-button" onClick={tab=='projects' ? () => { setState({tab:'prepare'}); writeRoute('/');}: showProjects}>{tab=='projects' ? 'Plate': 'Projects'}</button>
     <Menu title="File" items={fileItems}/>
     {update && <button type="button" className="update-pill" aria-label={`Update available: v${update.version}`} onClick={() => openUpdate(update)}><span>Update</span></button>}
     </div>
