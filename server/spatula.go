@@ -16,15 +16,22 @@ const (
 )
 
 type SpatulaStatus struct {
-	Configured bool   `json:"configured"`
-	Up         bool   `json:"up"`
-	URL        string `json:"url,omitempty"`
-	Printer    string `json:"printer,omitempty"`
-	Enabled    bool   `json:"enabled"`
-	DryRun     bool   `json:"dry_run"`
-	Version    string `json:"version,omitempty"`
-	Build      string `json:"build,omitempty"`
-	CheckedAt  string `json:"checked_at,omitempty"`
+	Configured    bool    `json:"configured"`
+	Up            bool    `json:"up"`
+	URL           string  `json:"url,omitempty"`
+	Printer       string  `json:"printer,omitempty"`
+	Enabled       bool    `json:"enabled"`
+	DryRun        bool    `json:"dry_run"`
+	Version       string  `json:"version,omitempty"`
+	Build         string  `json:"build,omitempty"`
+	CheckedAt     string  `json:"checked_at,omitempty"`
+	State         string  `json:"state,omitempty"`
+	Checked       bool    `json:"checked"`
+	Positive      bool    `json:"positive"`
+	Consecutive   int     `json:"consecutive"`
+	Triggered     string  `json:"triggered,omitempty"`
+	Detections    int     `json:"detections"`
+	TopConfidence float64 `json:"top_confidence"`
 }
 
 type spatulaProbe struct {
@@ -76,12 +83,23 @@ func (p *spatulaProbe) check(client *http.Client) {
 			DryRun  bool   `json:"dry_run"`
 			Printer string `json:"printer"`
 		} `json:"service"`
+		Printer *struct {
+			State string `json:"state"`
+		} `json:"printer"`
+		LastCheck *struct {
+			Checked       bool    `json:"checked"`
+			Positive      bool    `json:"positive"`
+			Consecutive   int     `json:"consecutive"`
+			Triggered     string  `json:"triggered"`
+			Detections    int     `json:"detections"`
+			TopConfidence float64 `json:"top_confidence"`
+		} `json:"last_check"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, spatulaMaxBody)).Decode(&body); err != nil {
 		p.set(SpatulaStatus{Configured: true, URL: p.url})
 		return
 	}
-	p.set(SpatulaStatus{
+	st := SpatulaStatus{
 		Configured: true,
 		Up:         true,
 		URL:        p.url,
@@ -91,7 +109,19 @@ func (p *spatulaProbe) check(client *http.Client) {
 		Version:    body.Service.Version,
 		Build:      body.Service.Build,
 		CheckedAt:  time.Now().UTC().Format(time.RFC3339),
-	})
+	}
+	if body.Printer != nil {
+		st.State = body.Printer.State
+	}
+	if body.LastCheck != nil {
+		st.Checked = body.LastCheck.Checked
+		st.Positive = body.LastCheck.Positive
+		st.Consecutive = body.LastCheck.Consecutive
+		st.Triggered = body.LastCheck.Triggered
+		st.Detections = body.LastCheck.Detections
+		st.TopConfidence = body.LastCheck.TopConfidence
+	}
+	p.set(st)
 }
 
 func (p *spatulaProbe) set(st SpatulaStatus) {

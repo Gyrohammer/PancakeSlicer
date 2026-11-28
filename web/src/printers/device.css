@@ -191,11 +191,3 @@
 .device-spool-text > .device-spool-report { font: var(--t-small); color: var(--ink-3); white-space: normal; overflow-wrap: anywhere; }
 .device-spool-text > .device-spool-why { color: var(--warn); }
 .device-spool-text > .device-spool-earlier { justify-self: start; font: var(--t-small); text-align: left; }
-.device-panel:not(.device-offline) .device-head { display: grid; gap: var(--s-2); max-width: 1040px; margin: 0 auto var(--s-4); }
-.device-head-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
-.device-head-title h1 { margin: 0; font: var(--t-title); }
-.device-spatula { display: inline-flex; align-items: center; gap: var(--s-2); height: var(--h-compact); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-3); color: var(--ink-2); font: var(--t-small); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.device-spatula:hover { border-color: var(--line-strong); color: var(--ink); }
-.device-spatula-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
-.device-spatula-dot[data-tone=online] { background: var(--success); }
-.device-spatula-dot[data-tone=paused] { background: var(--status-warn); }

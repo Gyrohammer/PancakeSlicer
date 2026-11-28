@@ -73,6 +73,13 @@
 :where(.orca-parity) .print-ring-name[data-longer] { font-size: 7px; }
 :where(.orca-parity) .print-ring-mark { position: absolute; right: -3px; bottom: -3px; min-width: 11px; height: 11px; padding: 0 2px; border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink-2); font-size: 7px; line-height: 11px; text-align: center; }
 @media (max-width: 599px) { :where(.orca-parity) .print-rings, :where(.orca-parity) .printer-live-wide { display: none; } }
+:where(.orca-parity) .spatula-chip { display: inline-flex; flex: none; align-items: center; gap: var(--s-2); height: 22px; padding: 0 var(--s-3); border-radius: 999px; background: var(--sunken); color: var(--ink-2); font: var(--t-small); font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+:where(.orca-parity) .spatula-chip:hover { background: var(--hover); color: var(--ink); }
+:where(.orca-parity) .spatula-chip-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+:where(.orca-parity) .spatula-chip[data-tone=online] .spatula-chip-dot { background: var(--success); }
+:where(.orca-parity) .spatula-chip[data-tone=paused] .spatula-chip-dot { background: var(--status-warn); }
+:where(.orca-parity) .spatula-chip[data-tone=error] { color: var(--danger); }
+:where(.orca-parity) .spatula-chip[data-tone=error] .spatula-chip-dot { background: var(--danger); }
 @media (min-width: 600px) { :where(.orca-parity) .printer-live-narrow { display: none; } }
 :where(.orca-parity) .tray-filament { color: var(--ink-2); }
 :where(.orca-parity) .tray-dot { margin-right: var(--s-2); vertical-align: -2px; }

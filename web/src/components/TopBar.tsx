@@ -32,6 +32,7 @@ import { printerReady, showSettings } from '../workspace-sheet';
 import { useTier } from '../breakpoints';
 import { Glyph } from './Glyph';
 import { PrintingChip } from '../printers/PrintingChip';
+import { SpatulaChip } from '../printers/SpatulaChip';
 import { sliceAndCompare } from '../compare';
 import { sliceAllMethods, useMethods } from '../methods';
 import { settingsChangedSinceSlice } from '../compare-settings';
@@ -246,6 +247,7 @@ export function TabBar() {
       <div className="title-zone"><ProjectTitle/></div>
       <div className="tabbar-actions">
         <PrintingChip/>
+        <SpatulaChip/>
         {undecided && !DEMO && <span className="demo-result-notice" role="note" data-offer-undecided>{OFFER_UNDECIDED}</span>}
         {DEMO ? <><span className="demo-result-notice" role="note">{NO_ENGINE}</span>
           <button className={sliceClass} disabled>{tier === 'phone' ? 'Slice' : 'Slice plate'}</button></> : <>
