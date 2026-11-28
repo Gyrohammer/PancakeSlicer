@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App, { preloadProjects } from './App';
 import { urlRoute } from './flow/routes';
+import { JobPage } from './components/JobPage';
 import { importFiles, init } from './actions';
 import { project, startProjects } from './flow/project';
 import { lease, leaseWritable } from './flow/project-lease';
@@ -73,6 +74,17 @@ function startLaunchImports() {
 }
 
 export function start() {
+  // A job link opens a standalone status page; it does not need the editor state.
+  const route = urlRoute();
+  if (route.kind === 'job') {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <JobPage id={route.id} />
+      </StrictMode>,
+    );
+    return;
+  }
+
   void initialiseSavedPreferences().catch(() => {});
 
   void loadTab('process').catch(() => {});
