@@ -25,6 +25,8 @@ type blobStore struct {
 
 var blobDigest = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
+var errBlobTooLarge = errors.New("blob exceeds the upload limit")
+
 const blobCacheBytes = 8 << 30
 
 func (b *blobStore) path(sum string) string { return filepath.Join(b.root, sum[:2], sum) }
@@ -109,6 +111,49 @@ func (b *blobStore) put(w http.ResponseWriter, r *http.Request, maxUpload int64)
 	}
 	go b.evict()
 	writeJSON(w, 201, map[string]string{"sha256": sum})
+}
+
+// saveStream stores a blob from r and returns its lowercase hex SHA-256 digest.
+// It is the server-side equivalent of a PUT /api/blobs/{sha256} upload: the
+// digest is computed while the bytes are copied to a temporary file, so large
+// uploads never sit in memory. A blob that already exists is left untouched.
+func (b *blobStore) saveStream(r io.Reader, limit int64) (string, error) {
+	if err := os.MkdirAll(b.root, 0700); err != nil {
+		return "", err
+	}
+	f, err := os.CreateTemp(b.root, ".blob-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(f.Name())
+	hash := sha256.New()
+	n, err := io.Copy(io.MultiWriter(f, hash), io.LimitReader(r, limit+1))
+	if err != nil {
+		f.Close()
+		return "", err
+	}
+	if n > limit {
+		f.Close()
+		return "", errBlobTooLarge
+	}
+	if err := f.Close(); err != nil {
+		return "", err
+	}
+	sum := hex.EncodeToString(hash.Sum(nil))
+	if b.has(sum) {
+		return sum, nil
+	}
+	dst := b.path(sum)
+	if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
+		return "", err
+	}
+	if err := os.Chmod(f.Name(), 0400); err != nil {
+		return "", err
+	}
+	if err := os.Rename(f.Name(), dst); err != nil {
+		return "", err
+	}
+	return sum, nil
 }
 
 func (b *blobStore) stage(sum, dst string, writable bool) error {
