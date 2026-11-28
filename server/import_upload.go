@@ -107,10 +107,15 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// createJob expects one slot id per filament. Use the printer's own slot
+	// order unless the caller names slots explicitly.
+	slots := resolveSlotKeys(lib, printerID, filamentIDs, r.MultipartForm.Value["slots"])
+
 	library := map[string]any{
 		"printer":   printerID,
 		"print":     printID,
 		"filaments": filamentIDs,
+		"slots":     slots,
 	}
 	if raw := strings.TrimSpace(r.FormValue("layerHeight")); raw != "" {
 		if v, err := strconv.ParseFloat(raw, 64); err == nil && v > 0 {
@@ -193,6 +198,34 @@ func resolvePrintKey(lib *resolve.Library, key string) (string, error) {
 	default:
 		return "", fmt.Errorf("print profile name %q is ambiguous; use its ID", key)
 	}
+}
+
+// resolveSlotKeys picks the printer slot for each filament. Explicit slot IDs
+// win; otherwise the printer's slots are used in order.
+func resolveSlotKeys(lib *resolve.Library, printerID string, filaments []string, explicit []string) []string {
+	if len(explicit) > 0 {
+		out := make([]string, 0, len(explicit))
+		for _, s := range explicit {
+			if s = strings.TrimSpace(s); s != "" {
+				out = append(out, s)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	if len(filaments) == 0 {
+		return nil
+	}
+	p := lib.Printers[printerID]
+	if p == nil {
+		return nil
+	}
+	out := make([]string, 0, len(filaments))
+	for i := 0; i < len(filaments) && i < len(p.Slots); i++ {
+		out = append(out, p.Slots[i].ID)
+	}
+	return out
 }
 
 // resolveFilamentKeys maps each filament ID or name to its ID. An empty list
