@@ -55,6 +55,7 @@ type Config struct {
 	Engine                EngineBuild
 	DiscoveryPort         int
 	PublicURL             string
+	SpatulaURL            string
 }
 
 func env(key, def string) string {
@@ -118,6 +119,7 @@ func parseConfig() Config {
 	flag.StringVar(&c.ReleaseToken, "release-token", env("ORCA_WEB_RELEASE_TOKEN", ""), "token for a private -release-feed, sent only to GitHub's API (ORCA_WEB_RELEASE_TOKEN)")
 	flag.IntVar(&c.DiscoveryPort, "discovery-port", envInt("ORCA_WEB_DISCOVERY_PORT", discoveryDefaultPort), "UDP port that answers PancakeSlicer discovery broadcasts; 0 disables (ORCA_WEB_DISCOVERY_PORT)")
 	flag.StringVar(&c.PublicURL, "public-url", env("ORCA_WEB_PUBLIC_URL", ""), "base URL advertised to discovered clients, for a reverse proxy; empty derives it from the interface (ORCA_WEB_PUBLIC_URL)")
+	flag.StringVar(&c.SpatulaURL, "spatula-url", env("ORCA_WEB_SPATULA_URL", ""), "print failure detection sidecar base URL, shown in the device view; empty hides it (ORCA_WEB_SPATULA_URL)")
 	proxies := flag.String("trusted-proxies", env("ORCA_WEB_TRUSTED_PROXIES", ""), "comma-separated trusted proxy CIDRs (ORCA_WEB_TRUSTED_PROXIES)")
 	flag.Parse()
 	if err := validateSourceURL(c.SourceURL); err != nil {
@@ -145,6 +147,12 @@ func parseConfig() Config {
 		if u, err := url.Parse(c.PublicURL); err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 			log.Fatal("public-url must be an absolute HTTP(S) URL")
 		}
+	}
+	if c.SpatulaURL != "" {
+		if u, err := url.Parse(c.SpatulaURL); err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+			log.Fatal("spatula-url must be an absolute HTTP(S) URL")
+		}
+		c.SpatulaURL = strings.TrimRight(c.SpatulaURL, "/")
 	}
 	if c.JobTimeout < 0 || c.JobTTL < 0 || c.MaxUploadSize <= 0 || c.UploadMinRate <= 0 {
 		log.Fatal("max-upload and upload-min-rate must be positive; job-timeout and job-ttl must be nonnegative")

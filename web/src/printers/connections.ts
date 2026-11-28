@@ -23,12 +23,17 @@ export interface PrinterStatus {
   nozzle_temps?: (Temp & { id: number })[]; nozzle?: Temp; bed?: Temp; chamber?: Temp; nozzles?: NozzleStatus[]; fans?: Record<string, number>; trays?: Tray[]; at: string;
   controls?: { fans?: Record<string, { index: number; min: number; max: number; modern?: boolean }>; chamber?: { min: number; max: number } };
 }
+export interface SpatulaStatus {
+  configured: boolean; up: boolean; url?: string; printer?: string;
+  enabled: boolean; dry_run: boolean; version?: string; build?: string; checked_at?: string;
+}
 export interface PrinterConnections {
   enabled: boolean | null;
   live: boolean;
   connections: PrinterConnection[];
   status: Record<string, PrinterStatus>;
   transfers: Transfer[];
+  spatula: SpatulaStatus | null;
 }
 
 export const KIND_LABEL: Record<ConnectionKind, string> = {
@@ -43,7 +48,7 @@ export const unassigned = (c: PrinterConnections) => c.connections.filter((x) =>
 let following = false;
 export function followConnections() {
   if (import.meta.env.MODE === 'demo') {
-    setState({ printerConnections: { enabled: true, live: true, connections: [], status: {}, transfers: [] } });
+    setState({ printerConnections: { enabled: true, live: true, connections: [], status: {}, transfers: [], spatula: null } });
     return;
   }
   if (following || getState().api?.mock) return;
@@ -51,7 +56,7 @@ export function followConnections() {
   onLiveEvent('connections', (data) => {
     const snap = JSON.parse(data) as Omit<PrinterConnections, 'live' | 'status'> & { status: PrinterStatus[] };
     setState({ printerConnections: { enabled: snap.enabled, live: true, connections: snap.connections, transfers: snap.transfers,
-      status: Object.fromEntries(snap.status.map((s) => [s.printer, s])) } });
+      status: Object.fromEntries(snap.status.map((s) => [s.printer, s])), spatula: snap.spatula ?? null } });
   });
   onLiveEvent('down', () => {
     const c = getState().printerConnections;

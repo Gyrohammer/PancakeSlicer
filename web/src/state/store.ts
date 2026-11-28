@@ -332,7 +332,7 @@ let state: State = {
   flushDialog: false,
   appDialog: null,
   calibDialog: null,
-  printerConnections: { enabled: null, live: false, connections: [], status: {}, transfers: [] },
+  printerConnections: { enabled: null, live: false, connections: [], status: {}, transfers: [], spatula: null },
   events: [],
   projectPlates: [],
   plateIndex: 1,
