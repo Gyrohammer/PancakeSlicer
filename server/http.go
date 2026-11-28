@@ -75,6 +75,7 @@ func NewServer(c Config, jobs *JobManager, catalog *resolve.Catalog) http.Handle
 	s.blobs = &blobStore{root: filepath.Join(c.DataDir, "blobs"), limit: blobCacheBytes}
 	s.blobs.register(mux, c.MaxUploadSize)
 	mux.HandleFunc("POST /api/imports/url", s.importFromURL)
+	mux.HandleFunc("POST /api/imports/upload", s.importUpload)
 	mux.HandleFunc("GET /api/healthz", func(w http.ResponseWriter, r *http.Request) {
 		q, n := jobs.Counts()
 		health := healthProbe.snapshot(c.Tool)
