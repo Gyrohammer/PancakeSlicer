@@ -43,10 +43,15 @@ type Server struct {
 	fonts         []byte
 	fontsErr      error
 	filamentSlots *filamentSlotStore
+	spatula       *spatulaProbe
 }
 
 func NewServer(c Config, jobs *JobManager, catalog *resolve.Catalog) http.Handler {
 	s := &Server{cfg: c, jobs: jobs, catalog: catalog, library: &libraryStore{dir: c.DataDir}, sends: NewSendManager(c.PrinterStore), filamentSlots: newFilamentSlotStore(filepath.Join(c.DataDir, "printers"))}
+	if probe := newSpatulaProbe(c.SpatulaURL); probe != nil {
+		s.spatula = probe
+		probe.start()
+	}
 	s.library.swap, s.library.catalog = catalog.Swap, catalog
 	s.library.extruders = func(variant string) int {
 		if v := catalog.VariantByID(variant); v != nil {

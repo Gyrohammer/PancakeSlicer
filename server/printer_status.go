@@ -320,11 +320,15 @@ type statusSnapshot struct {
 	Connections []ConnectionView `json:"connections"`
 	Status      []PrinterStatus  `json:"status"`
 	Transfers   []Transfer       `json:"transfers"`
+	Spatula     *SpatulaStatus   `json:"spatula,omitempty"`
 }
 
 func (s *Server) snapshot() statusSnapshot {
 	m := s.sends
 	snap := statusSnapshot{Enabled: m.store != nil, Connections: []ConnectionView{}, Status: []PrinterStatus{}, Transfers: m.activeTransfers()}
+	if s.spatula != nil {
+		snap.Spatula = s.spatula.status()
+	}
 	for _, p := range m.connections() {
 		snap.Connections = append(snap.Connections, p.view())
 	}
