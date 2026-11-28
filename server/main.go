@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -52,6 +53,8 @@ type Config struct {
 	PrinterStore          *printerStore
 	Options               *cachedResponse
 	Engine                EngineBuild
+	DiscoveryPort         int
+	PublicURL             string
 }
 
 func env(key, def string) string {
@@ -113,6 +116,8 @@ func parseConfig() Config {
 	flag.StringVar(&c.PrinterNetwork, "printer-network", env("ORCA_WEB_PRINTER_NETWORK", "lan"), "where printers may live, for printer connections and Send: lan (private IPv4/IPv6 ranges), CIDRs and host names, or off (ORCA_WEB_PRINTER_NETWORK)")
 	flag.StringVar(&c.ReleaseFeed, "release-feed", env("ORCA_WEB_RELEASE_FEED", ""), "GitHub owner/repo whose latest release the update notice offers; empty offers none (ORCA_WEB_RELEASE_FEED)")
 	flag.StringVar(&c.ReleaseToken, "release-token", env("ORCA_WEB_RELEASE_TOKEN", ""), "token for a private -release-feed, sent only to GitHub's API (ORCA_WEB_RELEASE_TOKEN)")
+	flag.IntVar(&c.DiscoveryPort, "discovery-port", envInt("ORCA_WEB_DISCOVERY_PORT", discoveryDefaultPort), "UDP port that answers PancakeSlicer discovery broadcasts; 0 disables (ORCA_WEB_DISCOVERY_PORT)")
+	flag.StringVar(&c.PublicURL, "public-url", env("ORCA_WEB_PUBLIC_URL", ""), "base URL advertised to discovered clients, for a reverse proxy; empty derives it from the interface (ORCA_WEB_PUBLIC_URL)")
 	proxies := flag.String("trusted-proxies", env("ORCA_WEB_TRUSTED_PROXIES", ""), "comma-separated trusted proxy CIDRs (ORCA_WEB_TRUSTED_PROXIES)")
 	flag.Parse()
 	if err := validateSourceURL(c.SourceURL); err != nil {
@@ -132,6 +137,14 @@ func parseConfig() Config {
 	}
 	if c.MaxJobs < 1 {
 		log.Fatal("max-jobs must be positive")
+	}
+	if c.DiscoveryPort < 0 || c.DiscoveryPort > 65535 {
+		log.Fatal("discovery-port must be between 0 and 65535; 0 disables discovery")
+	}
+	if c.PublicURL != "" {
+		if u, err := url.Parse(c.PublicURL); err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+			log.Fatal("public-url must be an absolute HTTP(S) URL")
+		}
 	}
 	if c.JobTimeout < 0 || c.JobTTL < 0 || c.MaxUploadSize <= 0 || c.UploadMinRate <= 0 {
 		log.Fatal("max-upload and upload-min-rate must be positive; job-timeout and job-ttl must be nonnegative")
@@ -209,6 +222,10 @@ func main() {
 		log.Fatal(err)
 	}
 	srv := &http.Server{Addr: cfg.Listen, Handler: NewServer(cfg, jobs, catalog), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 10 * time.Second, MaxHeaderBytes: 2 << 20}
+	discovery := startDiscovery(cfg)
+	if discovery != nil {
+		defer discovery.Close()
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

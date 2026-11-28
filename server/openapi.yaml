@@ -232,6 +232,48 @@ paths:
                 format: binary
         "409":
           description: Job has not finished
+  /api/discovery:
+    get:
+      summary: Describe this server so clients can find it
+      description: |
+        Returns the address this server answers on, for clients that already
+        know one address and want to remember it. Clients that do not know an
+        address broadcast the text `PANCAKESLICER/1 DISCOVER` to UDP port 8781
+        and receive this same document from the server, with `url` set to the
+        address the server expects the client to reach. Discovery is on by
+        default; set ORCA_WEB_DISCOVERY_PORT=0 to disable it. A server bound to
+        loopback only answers discovery from the same machine.
+      security: []
+      responses:
+        "200":
+          description: Discovery document
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service:
+                    type: string
+                    example: pancakeslicer
+                  protocol:
+                    type: integer
+                    example: 1
+                  version:
+                    type: string
+                  name:
+                    type: string
+                    description: Host name of the server
+                  url:
+                    type: string
+                    description: Base URL clients should use
+                  port:
+                    type: integer
+                  library_schema:
+                    type: integer
+                  workspace_schema:
+                    type: integer
+                  about_url:
+                    type: string
 components:
   securitySchemes:
     bearerAuth:
