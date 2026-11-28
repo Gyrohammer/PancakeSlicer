@@ -97,6 +97,10 @@ func NewServer(c Config, jobs *JobManager, catalog *resolve.Catalog) http.Handle
 	mux.HandleFunc("GET /api/about", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, buildAbout(c))
 	})
+	mux.HandleFunc("GET /api/discovery", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, 200, discoveryDocument(c, requestBaseURL(r), listenPort(c.Listen)))
+	})
 	mux.HandleFunc("POST /api/access", s.saveAccess)
 	mux.HandleFunc("DELETE /api/access", s.forgetAccess)
 	mux.HandleFunc("POST /api/jobs", s.createJob)
