@@ -1,0 +1,38 @@
+# PancakeSlicer dev stack — builds from this clone (place at the clone root).
+#   ./dev.sh up -d --build    build + start
+#   ./dev.sh down             stop
+#   ./dev.sh logs -f          follow logs
+# Build context must be this directory: the Dockerfile lives inside the context
+# (deploy/Dockerfile.local), and the web stage needs server/ + engine/resources/.
+name: pancakeslicer-dev
+
+services:
+  pancakeslicer:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.local
+      args:
+        REVISION: ${PANCAKE_REVISION:-unknown}
+    image: pancakeslicer:dev
+    container_name: pancakeslicer-dev
+    restart: unless-stopped
+
+    # Same port and same data dir as the prod stack, so this is a drop-in
+    # replacement once prod is stopped. For side-by-side, change these two.
+    ports:
+      - "6868:6868"
+      - "8781:8781/udp"
+    volumes:
+      - /container-data/pancakeslicer-dev:/data
+
+    environment:
+      ORCA_WEB_PRINTER_NETWORK: lan
+      ORCA_WEB_MAX_JOBS: "2"
+      PANCAKE_STAGE_CACHE_MAX_MB: "1024"
+      ORCA_WEB_PUBLIC_URL: https://pancake.podment.com/
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 8g
