@@ -98,13 +98,16 @@
 :where(.orca-parity) .opt-field .control-number > input.text { grid-column: 1; width: 100%; min-width: 0; height: var(--field-h); min-height: 0; padding: 0 6px; border-radius: var(--control-radius); text-align: right; }
 :where(.orca-parity) .opt-field .control-number > .control-unit { grid-column: 2; overflow: hidden; color: var(--ink-3); font: 400 12px/16px var(--font-ui); white-space: nowrap; text-align: left; }
 :where(.orca-parity) .opt-field .control-number > .number-steps { display: none; }
-:where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps { display: flex; position: absolute; top: 0; left: 0; width: 18px; height: var(--field-h); padding-left: 3px; border: 0; background: none; }
-:where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > input.text { padding-left: 20px; }
-:where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps > button { display: grid; place-items: center; min-height: 0; background: none; color: var(--ink-2); font-size: 11px; line-height: 1; }
+:where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number { padding-left: 24px; }
+:where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .opt-field > .control-number::before { left: 24px; }
+:where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps { display: flex; position: absolute; top: 0; left: 0; width: 24px; height: var(--field-h); border: 0; background: none; }
+:where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps > button { display: grid; place-items: center; min-height: 0; background: none; color: var(--ink-2); font-size: 13px; line-height: 1; }
 :where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps > button:hover { background: var(--hover); color: var(--ink); }
 @media (pointer: coarse), (max-width: 599px) {
-  :where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps { width: 26px; }
-  :where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > input.text { padding-left: 28px; }
+  :where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number { padding-left: 32px; }
+  :where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .opt-field > .control-number::before { left: 32px; }
+  :where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps { width: 32px; }
+  :where(.orca-parity) .sidebar .opt-line[data-opt=wall_loops] .control-number > .number-steps > button { font-size: 16px; }
 }
 :where(.orca-parity) .opt-field .control-number > .control-error { grid-column: 1 / -1; }
 :where(.orca-parity) .opt-line:has(.control-error) > :is(.opt-label, .opt-undo) { align-self: start; min-height: 26px; }
