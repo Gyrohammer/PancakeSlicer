@@ -30,6 +30,7 @@ services:
       ORCA_WEB_MAX_JOBS: "2"
       PANCAKE_STAGE_CACHE_MAX_MB: "1024"
       ORCA_WEB_PUBLIC_URL: https://pancake.podment.com/
+      ORCA_WEB_SPATULA_URL: https://spatula.podment.com/
 
     security_opt:
       - no-new-privileges:true
