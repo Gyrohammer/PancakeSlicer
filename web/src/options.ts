@@ -45,6 +45,8 @@ export interface TabLine {
   overrides?: Record<string, Partial<OptionDef>>;
   index_labels?: string[];
   indexed_columns?: string;
+  manual?: boolean;
+  widget?: string;
 }
 export interface TabGroup {
   title: string;

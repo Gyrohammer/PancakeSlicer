@@ -102,6 +102,20 @@
           "icon": "param_printable_space"
         },
         {
+          "title": "End of print",
+          "options": [],
+          "lines": [
+            {
+              "options": [],
+              "label": "Keep filament loaded at end",
+              "tooltip": "Leave the filament in the print head when the print finishes, instead of cutting it and winding it back to the AMS. Offered only while the end G-code still holds the stock cut and unload sequence.",
+              "manual": true,
+              "widget": "keep filament loaded",
+              "modes": {}
+            }
+          ]
+        },
+        {
           "title": "Advanced",
           "options": [
             "printer_structure",

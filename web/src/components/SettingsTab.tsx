@@ -25,6 +25,7 @@ import { lineMode, nativeSupportCapable, tabEnvironment } from '../settings-env'
 import { Field } from './Field';
 import { useTabFit } from './tab-rows';
 import { LabelTip } from './InfoTip';
+import { KeepFilamentLoaded, KEEP_LOADED_WIDGET } from './KeepFilamentLoaded';
 import { displayLabel } from './fields/labels';
 import { GroupHead, isGroupOpen, markOf, setGroupOpen, useSettingsGroups } from './SettingsGroup';
 import { settingSources, type SettingSource } from '../profiles/bases';
@@ -41,7 +42,7 @@ const HeadShapeButton = preloadable(() => import('./HeadPicker').then((m) => ({ 
 const GcodeWorkbench = preloadable(() => import('../gcode/GcodeWorkbench'), { idle: false });
 const isGcode = (key: string) => /_gcode$/.test(key) && (!!OPTIONS[key]?.multiline || OPTIONS[key]?.type === 'string' || OPTIONS[key]?.type === 'strings');
 
-const customRow = (line: TabLine) => line.label === 'Head shape' && !line.options.length;
+const customRow = (line: TabLine) => !line.options.length && (line.label === 'Head shape' || line.widget === KEEP_LOADED_WIDGET);
 const groupName = (s: string) => s.toLowerCase().replace(/\b(enable|enabled|use)\b/g, '').replace(/\s+/g, ' ').trim();
 const groupSwitch = (g: { title: string; lines: TabLine[] }) => !g.title ? -1 : g.lines.findIndex((l) => l.options.length === 1 && !l.index_labels && !l.indexed_columns
   && OPTIONS[splitKey(l.options[0])[0]]?.type === 'bool' && groupName(l.label ?? OPTIONS[splitKey(l.options[0])[0]]?.label ?? '') === groupName(g.title));
@@ -128,12 +129,15 @@ export function SettingsTab({ type, slot = 0, compact, hidePreset, editor, overr
     return OPTIONS[key] && rank && !isHidden(key) && modeVisible(rank, uiMode) && (type === 'machine' || hiddenReason(k, getState(), type, slot) !== 'not applicable') && (overrides ? overrides.keys.has(key) : type !== 'process' || !TOP_METHOD_KEYS.has(key)) && isMethodSettingSupported(key,config,availability);
   };
   const focusKey = useStore((s) => (s.settingsFocus?.type === type ? s.settingsFocus.key : null));
+  const keepCustomRow = (line: TabLine, all: TabLine[]) => line.widget === KEEP_LOADED_WIDGET
+    ? type === 'machine' && !!OPTIONS.machine_end_gcode
+    : all.some((l) => l.options.includes('nonplanar_head'));
   const pages = useMemo(() => (desc?.pages ?? []).filter((p) => !p.condition || condition(p.condition, env) !== false)
     .map((p) => ({ ...p, groups: p.groups.filter((g) => (!g.condition || condition(g.condition, env) !== false) && !(type === 'process' && !overrides && RETIRED_GROUPS.has(g.title)))
       .map((g) => ({ ...g, lines: g.lines.filter((line) =>
         line.options.some((k) => splitKey(k)[0] === focusKey) || !line.options.some((k) => states[splitKey(k)[0]]?.visible === false) && !(line.options.length && line.options.every((k) => states[splitKey(k)[0]]?.enabled === false)))
         .map((line) => ({ ...line, options: line.options.filter((k) => fieldVisible(k, line)) }))
-        .filter((line, _, all) => line.options.length || (customRow(line) && all.some((l) => l.options.includes('nonplanar_head')))) }))
+        .filter((line, _, all) => line.options.length || (customRow(line) && keepCustomRow(line, all))) }))
       .filter((g) => g.lines.length) }))
     .filter((p) => p.groups.length), [desc, env, states, uiMode, config, availability, type, focusKey, overrides?.keys]);
   const legacyKeys = useMemo(() => type !== 'process' || overrides ? [] : (desc?.pages ?? []).flatMap((p) => p.groups).filter((g) => RETIRED_GROUPS.has(g.title))
@@ -289,7 +293,9 @@ export function SettingsTab({ type, slot = 0, compact, hidePreset, editor, overr
               }
               if (customRow(line)) return <div key={row} className="opt-line">
                 <span className="opt-label"><LabelTip label={line.label} full={line.label}><strong>{line.label}</strong>{line.tooltip && <p>{line.tooltip}</p>}</LabelTip></span>
-                <span className="opt-field"><Suspense fallback={null}><HeadShapeButton head={String(config.nonplanar_head ?? '')} layerHeight={Number(effectiveConfig(getState(), 'process').layer_height) || 0.2} onSaved={editor ? id => editor.set('nonplanar_head', id) : undefined} /></Suspense></span>
+                <span className="opt-field">{line.widget === KEEP_LOADED_WIDGET
+                  ? <KeepFilamentLoaded config={config} readOnly={readOnly} onSet={(v) => editor ? editor.set('machine_end_gcode', v) : setOption(type, 'machine_end_gcode', v, slot)} />
+                  : <Suspense fallback={null}><HeadShapeButton head={String(config.nonplanar_head ?? '')} layerHeight={Number(effectiveConfig(getState(), 'process').layer_height) || 0.2} onSaved={editor ? id => editor.set('nonplanar_head', id) : undefined} /></Suspense>}</span>
               </div>;
               const shared = keys.length > 1;
               const tooltip = line.tooltip && OPTIONS[line.tooltip] ? OPTIONS[line.tooltip].tooltip : line.tooltip;
