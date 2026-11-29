@@ -276,7 +276,7 @@ export function TabBar() {
         {wide && plates && <SideOptions options={[exportLabel, 'Export all sliced plates']} value={allExport ? 'Export all sliced plates' : exportLabel}
           onChange={(v) => { const all = v === 'Export all sliced plates'; setExportMode(all ? 'all' : 'plate'); if (all) void exportAll(); else download(); }} />}
         {wide && hasPrinters && (
-          <button className="btn slant" disabled={!exportEnabled || undecided} onClick={() => setState({ appDialog: 'send' })}>
+          <button className="btn slant send-btn" disabled={!exportEnabled || undecided} onClick={() => setState({ appDialog: 'send' })}>
             Send
           </button>
         )}
