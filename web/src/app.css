@@ -433,7 +433,9 @@ html.orca-parity, :where(.orca-parity) body, :where(.orca-parity) #root { margin
 :where(.orca-parity) .scope-use::after { content: '↶'; }
 :where(.orca-parity) *:focus-visible { outline: 1px solid var(--focus); outline-offset: 1px; }
 :where(.orca-parity) .topbar .menu-title { padding: 4px 8px; border: 0; border-radius: 3px; color: var(--text); background: transparent; }
-:where(.orca-parity) .topbar .menu-title.projects-button { min-width: 67px; }
+:where(.orca-parity) .topbar .menu-title.projects-button { display: inline-grid; place-items: center; }
+:where(.orca-parity) .topbar .menu-title.projects-button > * { grid-area: 1 / 1; }
+:where(.orca-parity) .topbar .menu-title.projects-button > .projects-button-sizer { visibility: hidden; }
 :where(.orca-parity) .topbar .menu-title:hover, :where(.orca-parity) .topbar .menu-title[data-state=open] { background: var(--selected); }
 :where(.orca-parity) .toolbar .icon, :where(.orca-parity) .canvas-toolbar .icon, :where(.orca-parity) .tb-tool .icon { filter: var(--icon-filter); }
 :where(.orca-parity) button:disabled, :where(.orca-parity) input:disabled, :where(.orca-parity) textarea:disabled, :where(.orca-parity) [data-disabled] { color: var(--label); opacity: 1; border-color: var(--border-control); }

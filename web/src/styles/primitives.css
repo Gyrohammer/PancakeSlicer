@@ -51,18 +51,13 @@
 :where(.orca-parity) .chip:is([aria-pressed=true], [aria-checked=true], [data-state=on]):is(:hover, :active):not(:disabled) { border-color: var(--segment-active); background: var(--segment-active); color: var(--on-accent); }
 :where(.orca-parity) :is(.btn-primary, .btn.primary).slant { --slant-bg: var(--slant-fill-primary); --slant-line: var(--slant-fill-primary); padding: 0 var(--s-5); }
 :where(.orca-parity) :is(.btn-primary, .btn.primary).slant:hover:not(:disabled) { --slant-bg: var(--slant-fill-primary-hover); --slant-line: var(--slant-fill-primary-hover); }
+:where(.orca-parity) :is(.btn-primary, .btn.primary).slant:active:not(:disabled) { --slant-bg: var(--accent-pressed); --slant-line: var(--accent-pressed); }
 :where(.orca-parity) .send-btn.slant:not(:disabled) {
   --slant-bg: var(--success);
   --slant-line: var(--success);
+  --slant-fill-hover: color-mix(in srgb, var(--success) 88%, #000);
+  --slant-fill-pressed: color-mix(in srgb, var(--success) 78%, #000);
   color: var(--on-success);
-}
-:where(.orca-parity) .send-btn.slant:hover:not(:disabled) {
-  --slant-bg: color-mix(in srgb, var(--success) 88%, #000);
-  --slant-line: color-mix(in srgb, var(--success) 88%, #000);
-}
-:where(.orca-parity) .send-btn.slant:active:not(:disabled) {
-  --slant-bg: color-mix(in srgb, var(--success) 78%, #000);
-  --slant-line: color-mix(in srgb, var(--success) 78%, #000);
 }
 :where(.orca-parity) :is(.slant, .seg.slant-seg > button):disabled { --slant-bg: var(--sunken); --slant-line: var(--line); background: none; }
 :where(.orca-parity) .seg.slant-seg { gap: 0; padding: 0 calc(var(--h-control) * tan(var(--slant-angle)) / 2); background: none; border-radius: 0; }
