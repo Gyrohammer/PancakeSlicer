@@ -31,6 +31,12 @@ services:
       PANCAKE_STAGE_CACHE_MAX_MB: "1024"
       ORCA_WEB_PUBLIC_URL: https://pancake.podment.com/
       ORCA_WEB_SPATULA_URL: https://spatula.podment.com/
+      # Upstream rejects a request whose Host header it does not trust (421
+      # host_not_allowed). The site is reached through Caddy as this name, and
+      # the app does not see that Caddy as a trusted peer, so the name has to be
+      # listed explicitly. A leading dot (".podment.com") would allow the whole
+      # suffix; a bare entry matches any port.
+      ORCA_WEB_ALLOWED_HOSTS: pancake.podment.com
 
     security_opt:
       - no-new-privileges:true
