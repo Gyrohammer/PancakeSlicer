@@ -1,12 +1,8 @@
 # syntax=docker/dockerfile:1
 # Local image built from this checkout. Build context: the repo root.
 #   docker build -f deploy/Dockerfile.local --build-arg REVISION=$(git rev-parse HEAD) .
-# The C++ engine is not rebuilt: it is inherited from the published image, which
-# is assembled from the same staged engine payload. Only the Go service and web UI
-# differ. Keep PANCAKE_BASE on the release that matches upstream/main — the base
-# also supplies the runtime libraries, engine payload and the baked
-# ORCA_BUILD_IMAGE env the About panel reports, so a stale tag shows an old
-# version and pairs a new server with an old engine.
+# The C++ engine is not rebuilt: it comes from the published image. Keep this tag
+# on the release matching upstream/main, or the engine and reported version lag.
 
 ARG PANCAKE_BASE=zimengxiong/pancakeslicer:0.5.14
 
