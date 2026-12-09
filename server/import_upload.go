@@ -1,12 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"mime/multipart"
+	"io"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -68,11 +68,7 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	type uploadedFile struct {
-		Name   string `json:"name"`
-		SHA256 string `json:"sha256"`
-	}
-	files := make([]uploadedFile, 0, len(r.MultipartForm.File["file"]))
+	files := make([]SpecFile, 0, len(r.MultipartForm.File["file"]))
 	seen := map[string]bool{}
 	for _, fh := range r.MultipartForm.File["file"] {
 		name := fh.Filename
@@ -100,7 +96,7 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, "http_internal", err.Error())
 			return
 		}
-		files = append(files, uploadedFile{Name: name, SHA256: sum})
+		files = append(files, SpecFile{Name: name, SHA256: sum})
 	}
 	if len(files) == 0 {
 		fail(w, 400, "files_required")
@@ -111,41 +107,42 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 	// order unless the caller names slots explicitly.
 	slots := resolveSlotKeys(lib, printerID, filamentIDs, r.MultipartForm.Value["slots"])
 
-	library := map[string]any{
-		"printer":   printerID,
-		"print":     printID,
-		"filaments": filamentIDs,
-		"slots":     slots,
-	}
-	if raw := strings.TrimSpace(r.FormValue("layerHeight")); raw != "" {
-		if v, err := strconv.ParseFloat(raw, 64); err == nil && v > 0 {
-			library["layerHeight"] = v
-		}
-	}
-	libJSON, _ := json.Marshal(library)
-	filesJSON, _ := json.Marshal(files)
-
-	values := url.Values{}
-	values.Set("files", string(filesJSON))
-	values.Set("library", string(libJSON))
 	output := r.FormValue("output")
 	if output == "" {
 		output = "gcode"
 	}
-	values.Set("output", output)
-	for _, key := range []string{"filename", "operation", "plate", "plate_index"} {
-		if v := r.FormValue(key); v != "" {
-			values.Set(key, v)
+	library := &resolve.Request{Printer: printerID, Print: printID, Filaments: filamentIDs, Slots: slots}
+	if raw := strings.TrimSpace(r.FormValue("layerHeight")); raw != "" {
+		if v, err := strconv.ParseFloat(raw, 64); err == nil && v > 0 {
+			library.LayerHeight = v
 		}
 	}
 
-	// createJob reads the multipart form we just built. Replacing the parsed
-	// form with plain values keeps the original request contract intact.
-	r.MultipartForm = &multipart.Form{Value: values}
-	r.Form = values
-	r.PostForm = values
-	r.Body = http.NoBody
-	r.ContentLength = 0
+	// createJob reads a JSON SliceSpec from the request body — the same document
+	// the web client posts to POST /api/jobs — so build that document from the
+	// multipart fields and hand it over as the request body.
+	spec := SliceSpec{
+		Output:    output,
+		Filename:  strings.TrimSpace(r.FormValue("filename")),
+		Operation: strings.TrimSpace(r.FormValue("operation")),
+		Files:     files,
+		Library:   library,
+	}
+	if raw := strings.TrimSpace(r.FormValue("plate")); raw != "" {
+		spec.Plate = json.RawMessage(raw)
+	}
+	if raw := strings.TrimSpace(r.FormValue("plate_index")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil {
+			spec.PlateIndex = &n
+		}
+	}
+	body, err := json.Marshal(spec)
+	if err != nil {
+		fail(w, 500, "http_internal", err.Error())
+		return
+	}
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	r.ContentLength = int64(len(body))
 	s.createJob(w, r)
 }
 
