@@ -93,6 +93,7 @@ func NewServer(c Config, jobs *JobManager, catalog *resolve.Catalog) http.Handle
 	s.inspectRoutes(mux)
 	mux.Handle(compatPrefix, s.compatHandler())
 	mux.HandleFunc("POST /api/imports/url", s.importFromURL)
+	mux.HandleFunc("POST /api/imports/upload", s.importUpload)
 	mux.HandleFunc("GET /api/healthz", func(w http.ResponseWriter, r *http.Request) {
 		q, n := jobs.Counts()
 		health := healthProbe.snapshot(c.Tool)
@@ -115,6 +116,10 @@ func NewServer(c Config, jobs *JobManager, catalog *resolve.Catalog) http.Handle
 	mux.HandleFunc("GET /api/source", s.source)
 	mux.HandleFunc("GET /api/about", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, buildAbout(c))
+	})
+	mux.HandleFunc("GET /api/discovery", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, 200, discoveryDocument(c, requestBaseURL(r), listenPort(c.Listen)))
 	})
 	mux.HandleFunc("POST /api/access", s.saveAccess)
 	mux.HandleFunc("DELETE /api/access", s.forgetAccess)

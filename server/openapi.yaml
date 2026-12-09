@@ -1,0 +1,322 @@
+openapi: 3.1.0
+info:
+  title: PancakeSlicer API
+  version: 1.0.0
+  description: |
+    Headless API for uploading models and slicing them. The convenience
+    endpoint POST /api/imports/upload stores the file and starts a job in one
+    request. The lower-level blob and job endpoints are also documented for
+    clients that want to upload once and reuse the blob.
+
+    Authentication: set ORCA_WEB_BEARER_TOKEN on the server and send
+    "Authorization: Bearer <token>" on every mutation. Reads are open.
+servers:
+  - url: http://localhost:8780
+    description: Local server
+  - url: https://your-slicer.example.com
+    description: Self-hosted deployment
+security:
+  - bearerAuth: []
+paths:
+  /api/imports/upload:
+    post:
+      summary: Upload a model and start a slice in one request
+      description: |
+        Accepts multipart/form-data. The server stores the file in its
+        content-addressed blob cache, resolves the printer, print and filament
+        profiles by ID or name, and starts a slice job. Profiles are resolved
+        case-insensitively by name; IDs always win.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, printer, print]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Model file (.stl, .obj, .3mf or .step)
+                printer:
+                  type: string
+                  description: Printer profile ID or name
+                print:
+                  type: string
+                  description: Process profile ID or name
+                filament:
+                  type: array
+                  items:
+                    type: string
+                  description: Filament profile ID or name. Repeat for multi-material.
+                output:
+                  type: string
+                  enum: [gcode, gcode.3mf, 3mf]
+                  default: gcode
+                filename:
+                  type: string
+                  description: Output base name
+                layerHeight:
+                  type: number
+                  description: Layer height override in mm
+                plate:
+                  type: string
+                  description: Plate JSON. Required when uploading more than one file.
+                operation:
+                  type: string
+                  description: Optional operation such as orient or arrange
+      responses:
+        "202":
+          description: Job accepted
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Path to the job status endpoint
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+        "400":
+          description: Invalid request
+        "401":
+          description: Bearer token required
+        "413":
+          description: File larger than the server limit
+        "422":
+          description: Unknown printer, print or filament profile
+  /api/blobs/missing:
+    post:
+      summary: Check which blobs the server already has
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sha256]
+              properties:
+                sha256:
+                  type: array
+                  items:
+                    type: string
+                  description: Lowercase hex SHA-256 digests
+      responses:
+        "200":
+          description: Missing digests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  missing:
+                    type: array
+                    items:
+                      type: string
+  /api/blobs/{sha256}:
+    put:
+      summary: Upload a blob
+      description: Uploads raw bytes. The digest must match the path.
+      parameters:
+        - name: sha256
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Lowercase hex SHA-256 digest
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Blob stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sha256:
+                    type: string
+        "400":
+          description: Digest mismatch or invalid digest
+        "413":
+          description: File larger than the server limit
+  /api/jobs:
+    post:
+      summary: Start a slice job from already-uploaded blobs
+      description: |
+        The lower-level job endpoint. Upload blobs first with PUT
+        /api/blobs/{sha256}, then send a multipart request with "files" (a JSON
+        array of name/sha256 objects) and "library" (a JSON resolve.Request).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files, library]
+              properties:
+                files:
+                  type: string
+                  description: 'JSON array of {"name": "...", "sha256": "..."}'
+                library:
+                  type: string
+                  description: 'JSON resolve.Request with printer, print and filaments'
+                output:
+                  type: string
+                  enum: [gcode, gcode.3mf, 3mf]
+                plate:
+                  type: string
+                  description: Plate JSON
+                filename:
+                  type: string
+                operation:
+                  type: string
+      responses:
+        "202":
+          description: Job accepted
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+        "409":
+          description: A blob is missing; re-upload the digests in "missing"
+  /api/jobs/{id}:
+    get:
+      summary: Get job status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "404":
+          description: Job not found
+  /api/jobs/{id}/download:
+    get:
+      summary: Download the finished file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Finished G-code or 3MF
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "409":
+          description: Job has not finished
+  /api/discovery:
+    get:
+      summary: Describe this server so clients can find it
+      description: |
+        Returns the address this server answers on, for clients that already
+        know one address and want to remember it. Clients that do not know an
+        address broadcast the text `PANCAKESLICER/1 DISCOVER` to UDP port 8781
+        and receive this same document from the server, with `url` set to the
+        address the server expects the client to reach. Discovery is on by
+        default; set ORCA_WEB_DISCOVERY_PORT=0 to disable it. A server bound to
+        loopback only answers discovery from the same machine.
+      security: []
+      responses:
+        "200":
+          description: Discovery document
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service:
+                    type: string
+                    example: pancakeslicer
+                  protocol:
+                    type: integer
+                    example: 1
+                  version:
+                    type: string
+                  name:
+                    type: string
+                    description: Host name of the server
+                  url:
+                    type: string
+                    description: Base URL clients should use
+                  port:
+                    type: integer
+                  library_schema:
+                    type: integer
+                  workspace_schema:
+                    type: integer
+                  about_url:
+                    type: string
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+        state:
+          type: string
+        lifecycle_state:
+          type: string
+        stage:
+          type: string
+        progress:
+          type: number
+        created:
+          type: string
+          format: date-time
+        started:
+          type: string
+          format: date-time
+        finished:
+          type: string
+          format: date-time
+        error:
+          type: string
+        error_code:
+          type: string
+        exit_code:
+          type: integer
+        download_url:
+          type: string
+        events_url:
+          type: string
+        filename:
+          type: string
+        queue_position:
+          type: integer
+        eta_seconds:
+          type: number
+        result_ready:
+          type: boolean
